@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Fire E-Sports Tournament</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#0d0d14;color:#fff}
+header{padding:20px;text-align:center;background:linear-gradient(90deg,#ff6a00,#ee0979)}
+section{padding:16px;max-width:1000px;margin:auto}
+.card{background:#1a1a26;border-radius:12px;padding:16px;margin-bottom:16px}
+button{background:#ff6a00;color:#fff;border:0;padding:10px 16px;border-radius:8px;font-size:16px;cursor:pointer;margin:4px}
+input{padding:10px;border-radius:8px;border:0;width:90%;margin:5px 0;box-sizing:border-box}
+.bracket{display:flex;gap:20px;overflow-x:auto}
+.round{display:flex;flex-direction:column;justify-content:space-around;min-width:170px}
+.round h3{text-align:center}
+.match{background:#262638;border-radius:8px;margin:8px 0;padding:6px}
+.team{padding:8px;border-radius:6px;cursor:pointer;background:#33334d;margin:3px 0}
+.team.win{background:#1faa59}
+.champ{font-size:28px;text-align:center;color:gold}
+img{max-width:240px;border-radius:8px}
+#ok{color:#4cff8a}
+</style></head><body>
+<header><h1>Free Fire Tournament</h1><p>এন্ট্রি ২০০ টাকা | ৮ টিম | বিজয়ী ১০০০ টাকা</p></header>
+<section>
+<div class="card"><h2>১. টিম রেজিস্ট্রেশন</h2>
+<p>প্রথমে কিউআরে ২০০ টাকা পাঠাও, তারপর নিচের ফর্ম পূরণ করো।</p>
+<img src="qr.png" alt="QR"><br>
+<form id="reg">
+<input name="team" placeholder="টিমের নাম" required>
+<input name="captain" placeholder="ক্যাপ্টেনের নাম" required>
+<input name="phone" placeholder="ফোন নম্বর" required>
+<input name="ffid" placeholder="Free Fire UID" required>
+<input name="txn" placeholder="ট্রানজেকশন আইডি (UTR)" required>
+<button type="submit">জমা দাও</button>
+</form><p id="ok"></p></div>
+
+<div class="card"><h2>২. অ্যাডমিন</h2>
+<p>পেমেন্ট মিলিয়ে দেখার পর টিম যোগ করো।</p>
+<input id="tn" placeholder="কনফার্ম করা টিমের নাম"> <button onclick="addTeam()">টিম যোগ করো</button>
+<p id="cnt"></p><button onclick="startT()">টুর্নামেন্ট শুরু (৮ টিম হলে)</button>
+<button onclick="resetT()" style="background:#555">রিসেট</button></div>
+
+<div class="card"><h2>৩. ব্র্যাকেট</h2><p>বিজয়ী টিমের নামে ক্লিক করো।</p>
+<div class="bracket" id="br"></div><div class="champ" id="ch"></div></div>
+<div class="card"><h2>৪. গেম</h2>
+<button onclick="openFF()">Free Fire খোলো</button></div>
+</section>
+<script>
+// ফর্মের জন্য: formspree.io তে ফ্রি অ্যাকাউন্ট খুলে ফর্ম বানাও, তারপর তার লিংক নিচে বসাও
+const FORM_URL='https://formspree.io/f/YOUR_FORM_ID';
+reg.addEventListener('submit',async e=>{e.preventDefault();
+try{let r=await fetch(FORM_URL,{method:'POST',body:new FormData(reg),headers:{Accept:'application/json'}});
+if(r.ok){ok.textContent='জমা হয়েছে! পেমেন্ট মিলিয়ে তোমাকে কনফার্ম করা হবে।';reg.reset()}else ok.textContent='সমস্যা হয়েছে, আবার চেষ্টা করো'}
+catch(x){ok.textContent='নেটওয়ার্ক সমস্যা'}});
+
+let S=JSON.parse(localStorage.getItem('ff')||'{"teams":[],"r":null}');
+function save(){localStorage.setItem('ff',JSON.stringify(S));draw()}
+function addTeam(){let v=tn.value.trim();if(!v||S.teams.length>=8||S.r)return;S.teams.push(v);tn.value='';save()}
+function startT(){if(S.teams.length!=8){alert('৮টা টিম লাগবে');return}
+let t=[...S.teams].sort(()=>Math.random()-.5);
+S.r=[[0,1,2,3].map(i=>[t[2*i],t[2*i+1]]),[[null,null],[null,null]],[[null,null]],[null]];
+S.w=[[null,null,null,null],[null,null],[null],[null]];save()}
+function pick(r,m,s){let team=S.r[r][m][s];if(!team)return;S.w[r][m]=team;
+if(r<2){S.r[r+1][m>>1][m%2]=team}else if(r==2){S.r[3][0]=team}save()}
+function resetT(){if(confirm('সব মুছবে?')){S={teams:[],r:null};save()}}
+function openFF(){location.href='intent://#Intent;package=com.dts.freefireth;end';setTimeout(()=>location.href='https://play.google.com/store/apps/details?id=com.dts.freefireth',2500)}
+function draw(){cnt.textContent='নিবন্ধিত: '+S.teams.length+'/8 — '+S.teams.join(', ');
+let h='';if(S.r){['কোয়ার্টার ফাইনাল','সেমি ফাইনাল','ফাইনাল'].forEach((n,r)=>{h+='<div class="round"><h3>'+n+'</h3>';
+S.r[r].forEach((m,i)=>{h+='<div class="match">';[0,1].forEach(s=>{h+='<div class="team '+(S.w[r][i]&&S.w[r][i]==m[s]?'win':'')+'" onclick="pick('+r+','+i+','+s+')">'+(m[s]||'—')+'</div>'});h+='</div>'});h+='</div>'});
+ch.textContent=S.w[2][0]?'চ্যাম্পিয়ন: '+S.w[2][0]+' (১০০০ টাকা)':''}else ch.textContent='';br.innerHTML=h}
+draw();
+</script></body></html>
